@@ -103,6 +103,20 @@ class NewsIngestor:
         "ukraine OR russia OR nato OR military OR security",
         "china OR taiwan OR indo-pacific OR military OR foreign policy",
     ]
+    BLOCKED_NEWS_DOMAINS = {
+        "republicworld.com",
+        "opindia.com",
+        "swarajyamag.com",
+        "zeenews.india.com",
+        "aajtak.in",
+        "indiatvnews.com",
+        "news18.com",
+        "timesnownews.com",
+        "republictv.in",
+        "ndtv.com",
+        "indiatoday.in",
+    }
+
     ENTERTAINMENT_NOISE_TERMS = {
         "movie",
         "film",
@@ -566,9 +580,17 @@ class NewsIngestor:
         ).lower()
         if not text.strip():
             return False
+        if self._is_blocked_source(article):
+            return False
         if any(term in text for term in self.ENTERTAINMENT_NOISE_TERMS):
             return False
         return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in relevance_terms)
+    def _is_blocked_source(self, article: Dict) -> bool:
+        source = article.get("source", "")
+        if isinstance(source, dict):
+            source = source.get("name", "")
+        haystack = " ".join([str(source or ""), str(article.get("url") or "")]).lower()
+        return any(domain in haystack for domain in self.BLOCKED_NEWS_DOMAINS)
     def _relevance_score(self, article: Dict, query: str) -> int:
         text = " ".join(
             [

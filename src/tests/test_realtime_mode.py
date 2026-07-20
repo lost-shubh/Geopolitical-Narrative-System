@@ -493,6 +493,16 @@ def test_news_ingestor_prioritizes_india_civic_headlines_and_drops_entertainment
 
     assert finalized[0]["url"] == "https://example.test/india-protest"
     assert all("slashfilm" not in item["url"] for item in finalized)
+def test_news_ingestor_blocks_low_reliability_tv_domains():
+    ingestor = news_ingestor.NewsIngestor(api_key="test-key")
+    articles = [
+        {"title": "India protest update", "description": "Court protest", "content": "", "url": "https://www.republicworld.com/india/protest", "source": {"name": "Republic"}},
+        {"title": "India protest reaches court", "description": "Rights groups gather", "content": "", "url": "https://www.thehindu.com/news/national/protest", "source": {"name": "The Hindu"}},
+    ]
+
+    filtered = ingestor._filter_relevant_articles(articles, query="India OR protest OR court")
+
+    assert [item["url"] for item in filtered] == ["https://www.thehindu.com/news/national/protest"]
 def test_news_ingestor_normalizes_broad_top_headline_query_to_empty():
     ingestor = news_ingestor.NewsIngestor(api_key="test-key")
 
