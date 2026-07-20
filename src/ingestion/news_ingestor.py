@@ -721,7 +721,8 @@ class NewsIngestor:
             return ""
 
         broad_markers = {"geopolitics", "international", "foreign policy", "global security", "diplomacy"}
-        if any(marker in lowered for marker in broad_markers):
+        india_markers = {"india", "bharat", "delhi", "cji", "cjp", "supreme court", "protest"}
+        if any(marker in lowered for marker in broad_markers) and not any(marker in lowered for marker in india_markers):
             return ""
 
         tokens = [token.strip() for token in re.split(r"\bor\b|\band\b|[,\s]+", lowered) if token.strip()]

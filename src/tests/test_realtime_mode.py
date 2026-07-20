@@ -499,6 +499,7 @@ def test_news_ingestor_normalizes_broad_top_headline_query_to_empty():
     assert ingestor._normalize_top_headlines_query("geopolitics") == ""
     assert ingestor._normalize_top_headlines_query("foreign policy") == ""
     assert ingestor._normalize_top_headlines_query("iran OR israel") == "iran OR israel"
+    assert ingestor._normalize_top_headlines_query("India OR protest OR geopolitics") == "india OR protest OR geopolitics"
 
 
 def test_run_realtime_parser_accepts_bare_interval_flag():
