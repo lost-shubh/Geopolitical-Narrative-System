@@ -170,8 +170,8 @@ def run_stage(
             sources=sources,
             days_back=days_back,
             max_articles=max_articles,
-            gdelt_enabled=gdelt_enabled,
-            rss_enabled=rss_enabled,
+            gdelt_enabled=gdelt_enabled and not api_key,
+            rss_enabled=rss_enabled and not api_key,
         )
         if not fetched:
             logger.error(

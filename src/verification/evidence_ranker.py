@@ -21,9 +21,9 @@ class EvidenceRanker:
 
         for item in evidence:
             fingerprint = (
-                item.get("url"),
-                item.get("source"),
-                item.get("title"),
+                self._fingerprint_value(item.get("url")),
+                self._fingerprint_value(item.get("source")),
+                self._fingerprint_value(item.get("title")),
             )
             if fingerprint in seen:
                 continue
@@ -34,6 +34,11 @@ class EvidenceRanker:
 
         deduped.sort(key=lambda item: item["ranking_score"], reverse=True)
         return deduped[:max_results]
+
+    def _fingerprint_value(self, value) -> str:
+        if isinstance(value, dict):
+            return str(value.get("name") or value)
+        return str(value or "")
 
     def _score(self, item: Dict) -> float:
         credibility = float(item.get("credibility_score", 0.6))

@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           python -m src.realtime.publish_live_snapshot \
-            --query "${GNS_LIVE_QUERY:-geopolitics}" \
-            --max-articles "${GNS_MAX_ARTICLES:-36}" \
-            --max-headlines "${GNS_MAX_HEADLINES:-12}" \
+            --query "${GNS_LIVE_QUERY:-India OR Bharat OR Delhi OR protest OR CJI OR CJP OR Supreme Court OR geopolitics}" \
+            --max-articles "${GNS_MAX_ARTICLES:-60}" \
+            --max-headlines "${GNS_MAX_HEADLINES:-18}" \
             --blob-path "${GNS_BLOB_SNAPSHOT_PATH:-dashboard/live/latest.json}"

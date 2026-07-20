@@ -33,6 +33,8 @@ from src.verification.source_credibility import SourceCredibilityScorer
 logger = logging.getLogger(__name__)
 
 DEFAULT_BLOB_PATH = "dashboard/live/latest.json"
+DEFAULT_LIVE_QUERY = "India OR Bharat OR Delhi OR protest OR CJI OR CJP OR Supreme Court OR geopolitics"
+BROAD_LIVE_QUERIES = {"", "geopolitics", "international", "diplomacy", "foreign policy", "global security"}
 
 
 def _degraded_snapshot(*, query: str, message: str) -> Dict[str, Any]:
@@ -62,6 +64,9 @@ def _degraded_snapshot(*, query: str, message: str) -> Dict[str, Any]:
     }
 
 
+def _normalize_live_query(query: str) -> str:
+    return DEFAULT_LIVE_QUERY if (query or "").strip().lower() in BROAD_LIVE_QUERIES else query
+
 def generate_live_snapshot(
     *,
     query: str | None = None,
@@ -76,7 +81,7 @@ def generate_live_snapshot(
     pipeline_config = load_pipeline_config()
     model_config = load_model_config()
 
-    query = query or pipeline_config["topic"]
+    query = _normalize_live_query(query or pipeline_config["topic"])
     days_back = days_back if days_back is not None else pipeline_config["days_back"]
     max_articles = max_articles if max_articles is not None else pipeline_config["max_articles"]
     max_headlines = max_headlines if max_headlines is not None else pipeline_config.get("realtime_max_headlines", 12)

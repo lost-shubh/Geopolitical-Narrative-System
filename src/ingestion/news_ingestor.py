@@ -24,7 +24,7 @@ class NewsIngestor:
     MAX_RETRIES = 3
     REQUEST_TIMEOUT_SECONDS = 10
     BASE_BACKOFF_SECONDS = 1.0
-    TOP_HEADLINE_COUNTRIES = ["us"]
+    TOP_HEADLINE_COUNTRIES = ["in", "us", "gb"]
     GLOBAL_NEWS_DOMAINS = [
         "reuters.com",
         "apnews.com",
@@ -46,6 +46,12 @@ class NewsIngestor:
         "nikkei.com",
         "npr.org",
         "politico.com",
+        "indianexpress.com",
+        "ndtv.com",
+        "indiatoday.in",
+        "thewire.in",
+        "scroll.in",
+        "livemint.com",
     ]
     DOMAIN_BATCH_SIZE = 5
     GEOPOLITICAL_TERMS = {
@@ -70,6 +76,19 @@ class NewsIngestor:
         "china",
         "taiwan",
         "india",
+        "bharat",
+        "delhi",
+        "new delhi",
+        "protest",
+        "protests",
+        "supreme court",
+        "cji",
+        "cjp",
+        "parliament",
+        "government",
+        "policy",
+        "rights",
+        "public interest",
         "pakistan",
         "election interference",
         "foreign policy",
@@ -77,11 +96,23 @@ class NewsIngestor:
         "strait of hormuz",
     }
     DEFAULT_QUERY_PROFILES = [
+        "India OR Bharat OR Delhi OR protest OR CJI OR CJP OR Supreme Court",
+        "India protest OR court OR politics OR public interest OR rights",
         "geopolitics OR diplomacy OR foreign policy OR global security",
         "iran OR israel OR middle east OR sanctions OR ceasefire",
         "ukraine OR russia OR nato OR military OR security",
         "china OR taiwan OR indo-pacific OR military OR foreign policy",
     ]
+    ENTERTAINMENT_NOISE_TERMS = {
+        "movie",
+        "film",
+        "stream",
+        "streaming",
+        "trailer",
+        "box office",
+        "christopher nolan",
+        "slashfilm",
+    }
 
     def __init__(self, api_key: str, data_dir: str = "data/raw/news"):
         self.api_key = api_key
@@ -280,7 +311,8 @@ class NewsIngestor:
     def _finalize_articles(self, articles: List[Dict], *, query: str, max_articles: int) -> List[Dict]:
         deduped = self._dedupe_articles(articles)
         filtered = self._filter_relevant_articles(deduped, query=query)
-        return filtered[:max_articles]
+        ranked = sorted(filtered, key=lambda article: self._relevance_score(article, query), reverse=True)
+        return ranked[:max_articles]
 
     def _build_query_profiles(self, query: str) -> List[str]:
         """Expand broad geopolitical queries into multiple topical profiles."""
@@ -534,8 +566,30 @@ class NewsIngestor:
         ).lower()
         if not text.strip():
             return False
+        if any(term in text for term in self.ENTERTAINMENT_NOISE_TERMS):
+            return False
         return any(re.search(r"\b" + re.escape(term) + r"\b", text) for term in relevance_terms)
-
+    def _relevance_score(self, article: Dict, query: str) -> int:
+        text = " ".join(
+            [
+                str(article.get("title") or ""),
+                str(article.get("description") or ""),
+                str(article.get("content") or ""),
+                str(article.get("url") or ""),
+            ]
+        ).lower()
+        score = 0
+        for term in ("india", "bharat", "delhi", "new delhi"):
+            if term in text:
+                score += 8
+        for term in ("protest", "protests", "supreme court", "cji", "cjp", "rights", "parliament"):
+            if term in text:
+                score += 5
+        query_terms = {token.strip().lower() for token in re.split(r"\bor\b|\band\b|[(),\s]+", query) if len(token.strip()) > 2}
+        for term in query_terms:
+            if re.search(r"\b" + re.escape(term) + r"\b", text):
+                score += 2
+        return score
     def _fetch_page_with_retries(self, *, params: Dict, query: str, page: int) -> Optional[Dict]:
         """Fetch one NewsAPI page with retries and exponential backoff."""
         return self._request_json_with_retries(

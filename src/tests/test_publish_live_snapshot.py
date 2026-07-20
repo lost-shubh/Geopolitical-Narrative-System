@@ -22,7 +22,7 @@ def test_generate_live_snapshot_returns_degraded_payload_when_stage1_fails(monke
     snapshot = publisher.generate_live_snapshot(query="geopolitics")
 
     assert snapshot["status"] == "degraded"
-    assert snapshot["query"] == "geopolitics"
+    assert snapshot["query"] == publisher.DEFAULT_LIVE_QUERY
     assert "401 from NewsAPI" in snapshot["error"]
 
 

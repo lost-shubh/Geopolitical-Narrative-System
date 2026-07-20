@@ -462,6 +462,37 @@ def test_news_ingestor_filters_irrelevant_articles():
     assert filtered[0]["url"] == "https://example.test/iran-talks"
 
 
+def test_news_ingestor_prioritizes_india_civic_headlines_and_drops_entertainment():
+    ingestor = news_ingestor.NewsIngestor(api_key="test-key")
+    articles = [
+        {
+            "title": "Christopher Nolan movie streams after Odyssey release",
+            "description": "Film news and streaming picks.",
+            "content": "Entertainment coverage.",
+            "url": "https://www.slashfilm.com/movie",
+        },
+        {
+            "title": "India protest reaches Delhi court district",
+            "description": "Public rights groups gather near the Supreme Court.",
+            "content": "Civic protest updates from New Delhi.",
+            "url": "https://example.test/india-protest",
+        },
+        {
+            "title": "Iran ceasefire talks continue",
+            "description": "Diplomats discussed regional security.",
+            "content": "Conflict prevention talks continue.",
+            "url": "https://example.test/iran-talks",
+        },
+    ]
+
+    finalized = ingestor._finalize_articles(
+        articles,
+        query="India OR Bharat OR Delhi OR protest OR CJI OR CJP OR Supreme Court OR geopolitics",
+        max_articles=3,
+    )
+
+    assert finalized[0]["url"] == "https://example.test/india-protest"
+    assert all("slashfilm" not in item["url"] for item in finalized)
 def test_news_ingestor_normalizes_broad_top_headline_query_to_empty():
     ingestor = news_ingestor.NewsIngestor(api_key="test-key")
 
