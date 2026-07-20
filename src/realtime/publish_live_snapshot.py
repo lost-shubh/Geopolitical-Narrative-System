@@ -293,7 +293,7 @@ def cli_main() -> Dict[str, Any]:
         skip_upload=args.skip_upload,
         output_path=args.output,
     )
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(json.dumps(result, indent=2, ensure_ascii=True))
     return result
 
 
