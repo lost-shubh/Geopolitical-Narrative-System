@@ -74,6 +74,58 @@ def test_stage1_strict_live_uses_gdelt_without_newsapi_key(monkeypatch, tmp_path
     assert result["articles"][0]["url"] == "https://example.test/gdelt-talks"
 
 
+def test_stage1_strict_live_uses_gdelt_when_newsapi_is_rate_limited(monkeypatch, tmp_path):
+    class RateLimitedNewsIngestor:
+        def __init__(self, api_key: str, data_dir: str):
+            self.api_key = api_key
+            self.data_dir = Path(data_dir)
+            self.last_failure_reason = "NewsAPI HTTP 429: too many requests"
+
+        def fetch_news(self, **_kwargs):
+            return []
+
+    class FakeGDELTIngestor:
+        def __init__(self, data_dir: str):
+            self.data_dir = Path(data_dir)
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        def fetch_news(self, **_kwargs):
+            return [
+                {
+                    "title": "Regional diplomacy talks continue",
+                    "description": "GDELT item after NewsAPI rate limit.",
+                    "content": "Officials discussed regional security.",
+                    "url": "https://example.test/gdelt-rate-limit-fallback",
+                    "source": {"name": "example.test"},
+                    "publishedAt": "2026-04-05T00:00:00Z",
+                    "source_api": "gdelt_doc",
+                }
+            ]
+
+        def save_articles(self, articles, filename):
+            output = self.data_dir / filename
+            with open(output, "w", encoding="utf-8") as handle:
+                json.dump({"total_articles": len(articles), "articles": articles}, handle, indent=2)
+            return str(output)
+
+    monkeypatch.setattr(stage1, "get_news_api_key", lambda _cfg=None: "test-key")
+    monkeypatch.setattr(stage1, "NewsIngestor", RateLimitedNewsIngestor)
+    monkeypatch.setattr(stage1, "GDELTNewsIngestor", FakeGDELTIngestor)
+    monkeypatch.chdir(tmp_path)
+
+    result = stage1.run_stage(
+        query="diplomacy",
+        days_back=1,
+        max_articles=5,
+        use_existing_data=False,
+        offline_mode=False,
+        strict_live=True,
+    )
+
+    assert result["article_count"] == 1
+    assert result["articles"][0]["url"] == "https://example.test/gdelt-rate-limit-fallback"
+
+
 def test_stage1_strict_live_fetches_and_processes_articles(monkeypatch, tmp_path):
     sample_articles = [
         {
@@ -277,6 +329,8 @@ def test_rss_ingestor_normalizes_search_feed():
 
 
 def test_stage1_strict_live_raises_when_fetch_returns_zero(monkeypatch):
+    monkeypatch.setattr(stage1, "load_api_config", lambda: {"gdelt_enabled": False, "rss_enabled": False})
+
     class EmptyNewsIngestor:
         def __init__(self, api_key: str, data_dir: str):
             self.api_key = api_key
