@@ -11,6 +11,8 @@ If NewsAPI is unavailable, Stage 1 can continue with free no-key GDELT/RSS fallb
 
 **Offline verification baseline:** [EvidenceTrace](docs/EVIDENCE_TRACE.md) provides local TF-IDF retrieval, transparent verdict aggregation, and a small cited NATO/UN benchmark with no API key or paid model.
 
+**Interactive demo:** run `streamlit run run_evidence_demo.py` to inspect every EvidenceTrace verdict and its linked source locally.
+
 ---
 
 ## Table of Contents

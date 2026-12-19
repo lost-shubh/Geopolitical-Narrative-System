@@ -26,6 +26,14 @@ Stage 4 can record the same benchmark report alongside its normal claim-verifica
 python -m src.pipeline.stage4_fact_discovery --evidence-benchmark data/benchmark/primary_source_claims.jsonl
 ```
 
+## Interactive demo
+
+```powershell
+streamlit run run_evidence_demo.py
+```
+
+Choose any benchmark claim to see its verdict, confidence, conflict score, retrieved evidence and primary-source links. The page runs entirely locally.
+
 ## Benchmark format
 
 Each JSONL row contains `id`, `claim`, `expected_label`, and an `evidence` list. Every evidence item needs `id`, `text`, `source`, and a human-assigned `label`. `url` is optional.
