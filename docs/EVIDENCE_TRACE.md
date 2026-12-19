@@ -28,7 +28,7 @@ python -m src.pipeline.stage4_fact_discovery --evidence-benchmark data/benchmark
 
 Each JSONL row contains `id`, `claim`, `expected_label`, and an `evidence` list. Every evidence item needs `id`, `text`, `source`, and a human-assigned `label`. `url` is optional.
 
-`sample_claims.jsonl` is synthetic. `primary_source_claims.jsonl` is a small, hand-labelled smoke-test set using NATO and United Nations URLs. It is not a broad accuracy claim or a substitute for independent annotation.
+`sample_claims.jsonl` is synthetic. `primary_source_claims.jsonl` is a 30-record, hand-labelled smoke-test set using NATO, UN, EU, AU and ASEAN primary-source URLs. It is not a broad accuracy claim or a substitute for independent annotation.
 
 ## Next research milestone
 

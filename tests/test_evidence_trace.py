@@ -35,5 +35,5 @@ def test_primary_source_benchmark_is_reproducible(tmp_path):
         Path("data/benchmark/primary_source_claims.jsonl"),
         tmp_path / "report.json",
     )
-    assert report["records"] == 4
+    assert report["records"] == 30
     assert report["accuracy"] == 1.0
