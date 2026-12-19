@@ -9,6 +9,8 @@
 **Live mode:** see [REALTIME.md](REALTIME.md) to run strict real-time news fetching and live dashboards.
 If NewsAPI is unavailable, Stage 1 can continue with free no-key GDELT/RSS fallbacks.
 
+**Offline verification baseline:** [EvidenceTrace](docs/EVIDENCE_TRACE.md) provides local TF-IDF retrieval, transparent verdict aggregation, and a small cited NATO/UN benchmark with no API key or paid model.
+
 ---
 
 ## Table of Contents

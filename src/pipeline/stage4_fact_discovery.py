@@ -12,6 +12,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.analysis.claim_extraction import ClaimExtractor
+from src.evidence_trace import evaluate_benchmark_file
 from src.verification.fact_checker import FactChecker
 from src.utils.api_clients import load_model_config
 
@@ -21,7 +22,7 @@ def _load_stage_json(path: str) -> Dict:
         return json.load(handle)
 
 
-def run_stage(*, stage1_result: Dict | None = None, top_n_claims: int = 10) -> Dict:
+def run_stage(*, stage1_result: Dict | None = None, top_n_claims: int = 10, evidence_benchmark: str | None = None) -> Dict:
     """Run claim extraction and fact verification."""
     model_config = load_model_config()
 
@@ -69,23 +70,32 @@ def run_stage(*, stage1_result: Dict | None = None, top_n_claims: int = 10) -> D
     with open(legacy_verified_dir / "verified_claims.json", "w", encoding="utf-8") as handle:
         json.dump(verified_payload, handle, indent=2, ensure_ascii=False)
 
+    evidence_report = None
+    if evidence_benchmark:
+        evidence_report = evaluate_benchmark_file(
+            evidence_benchmark,
+            output_dir / "evidence_trace_benchmark.json",
+        )
+
     return {
         "claims_file": str(claims_file),
         "verified_file": str(verified_file),
         "claims_payload": claims_payload,
         "verified_payload": verified_payload,
+        "evidence_trace": evidence_report,
     }
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run Stage 4 fact discovery.")
     parser.add_argument("--top-claims", type=int, default=10, help="Number of top claims to verify")
+    parser.add_argument("--evidence-benchmark", help="Optional JSONL EvidenceTrace benchmark to evaluate")
     return parser
 
 
 def cli_main() -> Dict:
     args = build_parser().parse_args()
-    result = run_stage(top_n_claims=args.top_claims)
+    result = run_stage(top_n_claims=args.top_claims, evidence_benchmark=args.evidence_benchmark)
     print("Stage 4 complete.")
     print(f"Claims file: {result['claims_file']}")
     print(f"Verified file: {result['verified_file']}")
