@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.evidence_trace import Evidence, LocalEvidenceRetriever, RetrievedEvidence, aggregate_verdict, evaluate, evaluate_benchmark_file
+from src.evidence_trace import Evidence, LocalEvidenceRetriever, RetrievedEvidence, aggregate_verdict, evaluate, evaluate_benchmark_file, render_results_table
 
 
 def test_retriever_ranks_the_matching_evidence_first():
@@ -37,3 +37,6 @@ def test_primary_source_benchmark_is_reproducible(tmp_path):
     )
     assert report["records"] == 30
     assert report["accuracy"] == 1.0
+    assert report["metrics"]["retrieval_recall_at_3"] >= report["metrics"]["retrieval_recall_at_1"]
+    assert (tmp_path / "report.md").exists()
+    assert "Retrieval recall@1" in render_results_table(report)

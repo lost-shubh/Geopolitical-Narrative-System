@@ -12,6 +12,8 @@ python -m src.evidence_trace
 
 This evaluates `data/benchmark/sample_claims.jsonl` and writes `data/processed/evidence_trace/report.json`.
 
+The JSON report and matching Markdown table include verdict accuracy, retrieval recall@1/3 against the combined evidence corpus, and conflict cases. These are reproducibility metrics for the checked-in benchmark, not a general accuracy claim.
+
 Run the primary-source benchmark:
 
 ```powershell

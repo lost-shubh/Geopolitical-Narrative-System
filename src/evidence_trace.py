@@ -117,13 +117,54 @@ def evaluate(records: Iterable[dict], limit: int = 5) -> dict:
     rows = list(records)
     correct = 0
     reports = []
+    corpus = {
+        item["id"]: Evidence(**item)
+        for record in rows
+        for item in record["evidence"]
+    }
+    global_retriever = LocalEvidenceRetriever(corpus.values())
+    top_1_hits = 0
+    top_3_hits = 0
     for record in rows:
         evidence = [Evidence(**item) for item in record["evidence"]]
         retrieved = LocalEvidenceRetriever(evidence).search(record["claim"], limit)
         verdict = aggregate_verdict(retrieved)
+        relevant_ids = {item.id for item in evidence}
+        global_top_1 = global_retriever.search(record["claim"], 1)
+        global_top_3 = global_retriever.search(record["claim"], 3)
+        top_1_hits += bool({item.evidence.id for item in global_top_1} & relevant_ids)
+        top_3_hits += bool({item.evidence.id for item in global_top_3} & relevant_ids)
         correct += verdict.label == record["expected_label"]
         reports.append({"id": record["id"], "expected_label": record["expected_label"], "verdict": asdict(verdict)})
-    return {"records": len(rows), "accuracy": round(correct / len(rows), 3) if rows else 0.0, "reports": reports}
+    total = len(rows)
+    metrics = {
+        "verdict_accuracy": round(correct / total, 3) if total else 0.0,
+        "retrieval_recall_at_1": round(top_1_hits / total, 3) if total else 0.0,
+        "retrieval_recall_at_3": round(top_3_hits / total, 3) if total else 0.0,
+        "conflict_cases": sum(item["verdict"]["conflict"] > 0 for item in reports),
+    }
+    return {"records": total, "accuracy": metrics["verdict_accuracy"], "metrics": metrics, "reports": reports}
+
+
+def render_results_table(report: dict) -> str:
+    """Render the benchmark summary as Markdown for GitHub and reports."""
+    metrics = report["metrics"]
+    return "\n".join(
+        [
+            "# EvidenceTrace benchmark results",
+            "",
+            "| Metric | Value |",
+            "| --- | ---: |",
+            f"| Records | {report['records']} |",
+            f"| Verdict accuracy | {metrics['verdict_accuracy']:.3f} |",
+            f"| Retrieval recall@1 | {metrics['retrieval_recall_at_1']:.3f} |",
+            f"| Retrieval recall@3 | {metrics['retrieval_recall_at_3']:.3f} |",
+            f"| Conflict cases | {metrics['conflict_cases']} |",
+            "",
+            "This starter benchmark is hand-labelled and small; these figures are reproducibility checks, not general performance claims.",
+            "",
+        ]
+    )
 
 
 def evaluate_benchmark_file(path: str | Path, output: str | Path | None = None) -> dict:
@@ -134,6 +175,7 @@ def evaluate_benchmark_file(path: str | Path, output: str | Path | None = None) 
         output_path = Path(output)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        output_path.with_suffix(".md").write_text(render_results_table(report), encoding="utf-8")
     return report
 
 
@@ -142,10 +184,7 @@ def main() -> None:
     parser.add_argument("--benchmark", default="data/benchmark/sample_claims.jsonl")
     parser.add_argument("--output", default="data/processed/evidence_trace/report.json")
     args = parser.parse_args()
-    report = evaluate_benchmark_file(args.benchmark)
-    output = Path(args.output)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    report = evaluate_benchmark_file(args.benchmark, args.output)
     print(json.dumps(report, indent=2))
 
 
